@@ -435,7 +435,7 @@
 
 .pt-paper-note, .pt-which { margin: 2px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-3); }
 .pt-paper-note b { color: var(--ink-2); }
-.pt-which select { display: block; width: 100%; margin-top: 6px; }
+.pt-which .pk { margin-top: 6px; color: var(--ink); }
 .pt-problem { margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: #ff94a0; }
 .pt-after { display: grid; gap: 8px; margin-top: 16px; }
 .pt-after button, .pt-cancel { justify-content: center; width: 100%; min-height: 40px; font-size: 13.5px; }

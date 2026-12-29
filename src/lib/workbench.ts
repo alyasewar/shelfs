@@ -37,6 +37,8 @@ export type Browse = {
   screenshot: boolean;
   tag: string;
   camera: string;
+  /** Start of a date: "2025" or "2025-09". */
+  taken: string;
   sort: string;
   offset: number;
 };

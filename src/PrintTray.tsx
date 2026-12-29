@@ -2,6 +2,7 @@
 // (exposure, shadow/face lift, highlight recovery, contrast, warmth), and a realistic
 // matte-obsidian desktop photo printer simulation.
 
+import { Pick } from "./Pick";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -647,16 +648,16 @@ export function PrintTray({
                 Load <b>{batchPages}</b> {batchPages === 1 ? "sheet" : "sheets"} of 4×6 glossy paper. Borderless edge-to-edge.
               </p>
               {list.length > 1 && (
-                <label className="pt-which">
+                <div className="pt-which">
                   Printer
-                  <select value={printer?.name} onChange={(e) => setChosen(e.target.value)}>
-                    {list.map((p) => (
-                      <option key={p.name} value={p.name}>
-                        {p.name.replaceAll("_", " ")}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <Pick
+                    wide
+                    label="Printer"
+                    value={printer?.name ?? ""}
+                    onChange={setChosen}
+                    choices={list.map((p) => ({ value: p.name, label: p.name.replaceAll("_", " ") }))}
+                  />
+                </div>
               )}
             </div>
           )}

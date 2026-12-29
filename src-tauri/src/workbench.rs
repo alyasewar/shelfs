@@ -303,6 +303,9 @@ pub struct Browse {
     /// A model name, or "-" for photos that don't say what took them.
     #[serde(default)]
     camera: String,
+    /// The start of a date: "2025" or "2025-09".
+    #[serde(default)]
+    taken: String,
     q: String,
     folder: String,
     kind: String,
@@ -356,10 +359,17 @@ pub fn work_browse(filter: Browse) -> Result<Page, String> {
     let lib = db()?;
     let mut clauses = vec!["a.missing=0".to_string()];
     let mut values: Vec<Value> = vec![];
-    if !filter.q.is_empty() {
-        clauses.push("(a.name LIKE ? OR a.path LIKE ? OR COALESCE(a.device_make,'')||' '||COALESCE(a.device_model,'') LIKE ?)".into());
+    // Every word has to be found somewhere, in any order: "lisbon tram" finds a tram in the Lisbon folder.
+    for word in filter.q.split_whitespace() {
+        clauses.push("(a.path LIKE ? OR COALESCE(a.device_make,'')||' '||COALESCE(a.device_model,'') LIKE ? OR EXISTS(SELECT 1 FROM asset_tags x JOIN tags t ON t.id=x.tag_id WHERE x.asset_id=a.id AND t.name LIKE ?))".into());
         for _ in 0..3 {
-            values.push(Value::Text(format!("%{}%", filter.q)));
+            values.push(Value::Text(format!("%{word}%")));
+        }
+    }
+    if !filter.taken.is_empty() {
+        clauses.push("substr(a.date_taken,1,length(?))=?".into());
+        for _ in 0..2 {
+            values.push(Value::Text(filter.taken.clone()));
         }
     }
     if !filter.folder.is_empty() {
@@ -2241,6 +2251,7 @@ mod tests {
             screenshot: false,
             tag: String::new(),
             camera: String::new(),
+            taken: String::new(),
             sort: "size".into(),
             offset: 0,
         }
@@ -2276,6 +2287,22 @@ mod tests {
         assert_eq!(names("iPhone 15 Pro", ""), ["a.jpg"]);
         assert_eq!(names("-", ""), ["b.jpg", "broken.jpg"]);
         assert_eq!(names("", "iphone"), ["a.jpg"]);
+        // Words are looked for one by one, so their order does not matter.
+        assert_eq!(names("", "jpg iphone"), ["a.jpg"]);
+        assert!(names("", "iphone nikon").is_empty());
+        let mut dated = filter();
+        dated.q = "iphone".into();
+        let taken = work_browse(dated).unwrap().items[0]
+            .asset
+            .date_taken
+            .clone()
+            .unwrap();
+        for (start, found) in [(&taken[..4], 1), (&taken[..7], 1), ("1901", 0)] {
+            let mut b = filter();
+            b.camera = "iPhone 15 Pro".into();
+            b.taken = start.into();
+            assert_eq!(work_browse(b).unwrap().total, found);
+        }
         // A replaced file loses the camera of the one it replaced.
         f.file("a.jpg", include_bytes!("../tests/fixtures/image.jpg"));
         f.scan();

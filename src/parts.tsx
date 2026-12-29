@@ -53,6 +53,12 @@ export const DECISION_LABEL: Record<string, string> = {
   maybe: "Maybe",
   dispose: "Delete candidate",
 };
+export const DECISION_COLOR: Record<string, string> = {
+  "": "var(--ink-3)",
+  keep: "var(--keep)",
+  maybe: "var(--maybe)",
+  dispose: "var(--dispose)",
+};
 export function aspect(i: Pick<api.Item, "width" | "height" | "kind" | "screenshot">) {
   if (i.width && i.height)
     return Math.max(0.62, Math.min(2, i.width / i.height));
