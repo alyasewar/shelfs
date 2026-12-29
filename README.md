@@ -42,6 +42,18 @@ For an existing Shelf catalog, add its source folder once to establish source id
 
 The **Advanced tools** area retains digiKam import, Czkawka comparison, and cropping copies. These are explicitly requested legacy operations; the main review workflow does not require ExifTool, Czkawka, or FFmpeg. Cropping skips existing output names.
 
+## How it was made
+
+| Problem | Technique |
+| --- | --- |
+| Finding exact copies without reading a whole drive | A funnel: group by size, then by an FNV-1a hash of a few samples, and compare full bytes only for what is left. No file is called a copy because of its hash alone. |
+| Never losing a file | Operations are written down before they start and copied under a hidden name first, so an interrupted copy can be cleaned up or resumed. |
+| Staying quick with thousands of photos | One preview queue, made only for tiles on screen, with the oldest previews dropped first. |
+| Search that explains itself | Every word must match a name, folder, tag, camera or date. Suggestions are the filters that would match, with their counts. |
+| Knowing the camera | Read from each file's own header, not guessed from its name. |
+
+Built with Rust and SQLite for the catalog, Swift for reading photos and React for the screens, joined by [Tauri](https://tauri.app).
+
 ## Development
 
 Requires macOS, Xcode Command Line Tools (Swift compiler), Node/npm, and a Rust toolchain.
