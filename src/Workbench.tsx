@@ -36,6 +36,8 @@ import {
 } from "lucide-react";
 import { AdvancedTools } from "./AdvancedTools";
 import { ApplePhotos } from "./ApplePhotos";
+import { Finder, takenLabel } from "./Finder";
+import { Pick } from "./Pick";
 import { PrintTray } from "./PrintTray";
 import {
   getStats,
@@ -49,6 +51,7 @@ import {
   aspect,
   bytes,
   cameraName,
+  DECISION_COLOR,
   DECISION_LABEL,
   isPhone,
   Preview,
@@ -82,6 +85,7 @@ const empty: api.Browse = {
   screenshot: false,
   tag: "",
   camera: "",
+  taken: "",
   sort: "date",
   offset: 0,
 };
@@ -769,7 +773,7 @@ export function Workbench() {
       }
       if (e.key === "/") {
         e.preventDefault();
-        document.querySelector<HTMLInputElement>(".sh-search input")?.focus();
+        document.querySelector<HTMLInputElement>(".fd input")?.focus();
         return;
       }
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -855,6 +859,10 @@ export function Workbench() {
     ["maybe", "Maybe"],
     ["dispose", "Delete candidate"],
   ];
+  const countOf = (d: string) => {
+    const s = library.data;
+    return s ? { all: s.total, "": s.unreviewed, keep: s.keep, maybe: s.maybe, dispose: s.dispose }[d]?.toLocaleString() : undefined;
+  };
   const folderName = (p: string) => p.split("/").filter(Boolean).pop() || p;
   // A drive always outweighs its own folders, so it says nothing in a ranking of them.
   const heavy = (o?.folders ?? [])
@@ -914,13 +922,18 @@ export function Workbench() {
       >
         Screenshots
       </button>
-      {filter.tag && (
+      {filter.tag && view !== "library" && (
         <button className="on tag" onClick={() => changeFilter({ tag: "" })}>
           <i style={{ background: tagColor(filter.tag) }} />
           {filter.tag} <X size={12} />
         </button>
       )}
-      {filter.camera && (
+      {filter.taken && view !== "library" && (
+        <button className="on tag" onClick={() => changeFilter({ taken: "" })}>
+          {takenLabel(filter.taken)} <X size={12} />
+        </button>
+      )}
+      {filter.camera && view !== "library" && (
         <button className="on tag" onClick={() => changeFilter({ camera: "" })}>
           <Camera size={13} />
           {cameraLabel(filter.camera)} <X size={12} />
@@ -977,13 +990,13 @@ export function Workbench() {
               key={id}
               className={
                 view === id &&
-                !(id === "library" && (filter.folder || filter.tag || filter.camera))
+                !(id === "library" && (filter.folder || filter.tag || filter.camera || filter.taken || filter.q))
                   ? "on"
                   : ""
               }
               onClick={() => {
                 navigate(id);
-                if (id === "library") changeFilter({ folder: "", tag: "", camera: "" });
+                if (id === "library") changeFilter({ folder: "", tag: "", camera: "", taken: "", q: "" });
               }}
             >
               <Icon size={16} />
@@ -1169,21 +1182,24 @@ export function Workbench() {
               onHome={() => navigate("home")}
               onOpen={openFolder}
             />
-            <label className="sh-search">
-              <Search size={16} />
-              <input
-                aria-label="Search names, folders and cameras"
-                placeholder="Search names, folders, cameras"
-                value={view === "library" ? filter.q : ""}
-                onChange={(e) => {
-                  if (view === "home") {
-                    setView("library");
-                    changeFilter({ ...empty, q: e.target.value });
-                  } else changeFilter({ q: e.target.value });
-                }}
-              />
-              <kbd>/</kbd>
-            </label>
+            <Finder
+              filter={view === "library" ? filter : empty}
+              overview={o}
+              tags={tags}
+              years={library.data?.years ?? []}
+              cameras={cameras.map((c) => ({ key: c.model || c.make, name: cameraName(c.make, c.model), count: c.count }))}
+              onChange={(patch) => {
+                if (view === "library") return changeFilter(patch);
+                if (!Object.values(patch).some(Boolean)) return;
+                setView("library");
+                changeFilter({ ...empty, ...patch });
+              }}
+              onOpen={(id, q) => {
+                setView("library");
+                changeFilter({ ...(view === "library" ? {} : empty), q });
+                setFocus(id);
+              }}
+            />
             <button
               className="sh-solid"
               disabled={busy}
@@ -1212,26 +1228,22 @@ export function Workbench() {
             <div className="sh-toolbar">
               {scope}
               <div className="sh-toolbar-end">
-                <select
-                  aria-label="Review decision"
+                <Pick
+                  label="Decision"
                   value={filter.decision}
-                  onChange={(e) => changeFilter({ decision: e.target.value })}
-                >
-                  {decisions.map(([d, label]) => (
-                    <option key={d || "none"} value={d}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Sort files"
+                  onChange={(decision) => changeFilter({ decision })}
+                  choices={decisions.map(([value, label]) => ({ value, label, color: DECISION_COLOR[value], note: countOf(value) }))}
+                />
+                <Pick
+                  label="Sort files"
                   value={filter.sort}
-                  onChange={(e) => changeFilter({ sort: e.target.value })}
-                >
-                  <option value="date">Newest first</option>
-                  <option value="size">Largest first</option>
-                  <option value="name">By name</option>
-                </select>
+                  onChange={(sort) => changeFilter({ sort })}
+                  choices={[
+                    { value: "date", label: "Newest first" },
+                    { value: "size", label: "Largest first" },
+                    { value: "name", label: "By name" },
+                  ]}
+                />
                 <div className="sh-layouts" role="group" aria-label="Layout">
                   {(
                     [
@@ -1256,7 +1268,7 @@ export function Workbench() {
             <Folders
               tiles
               overview={o}
-              inside={filter.q || filter.tag || filter.camera ? undefined : filter.folder}
+              inside={filter.q || filter.tag || filter.camera || filter.taken ? undefined : filter.folder}
               current=""
               onOpen={openFolder}
             />

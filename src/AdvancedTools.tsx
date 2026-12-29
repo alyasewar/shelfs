@@ -1,3 +1,4 @@
+import { Pick } from "./Pick";
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { ArrowLeft } from "lucide-react";
@@ -105,15 +106,16 @@ export function AdvancedTools({
         </p>
         <button onClick={() => void choose(setFolder)}>Choose folder</button>
         <span>{folder || "No folder selected"}</span>
-        <select
-          aria-label="Legacy comparison type"
+        <Pick
+          label="Legacy comparison type"
           value={mode}
-          onChange={(e) => setMode(e.target.value)}
-        >
-          <option value="image">Similar images</option>
-          <option value="video">Similar videos</option>
-          <option value="dup">Duplicate files</option>
-        </select>
+          onChange={setMode}
+          choices={[
+            { value: "image", label: "Similar images" },
+            { value: "video", label: "Similar videos" },
+            { value: "dup", label: "Duplicate files" },
+          ]}
+        />
         <button
           disabled={disabled || !folder}
           onClick={() => void run(() => runCzkawka(mode, folder, "High"))}

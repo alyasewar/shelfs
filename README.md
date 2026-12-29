@@ -4,14 +4,16 @@ A private macOS file manager for photo drives: see what's on them, decide what s
 
 ![Drives: recent files, how each folder fills the drive, and folders with their photos peeking out](docs/drives.jpg)
 ![Board: drag files between Unreviewed, Keep, Maybe and Delete](docs/board.jpg)
-![Everything taken with one phone, with a closer look open beside it](docs/wall.jpg)
+![Search: typing three letters offers a folder and a tag, with matching photos underneath](docs/search.jpg)
+![One photo open beside the wall, with its camera, date, size and tags](docs/wall.jpg)
 ![Print tray: photos on 4 by 6 paper being fed into a printer and coming out the front](docs/print.jpg)
 
 ## Using it
 
 1. Choose **Add a folder**. Start with a small folder on the drive. Shelf reads names, types and sizes and makes small previews. Originals are not imported, moved or rewritten.
 2. **Drives** shows each drive, how its folders fill it, and how many files in each still need a decision. Open a folder to go inside; the path at the top takes you back.
-3. **All files**, or any folder, has three layouts. **Wall** groups photos by month. **List** has columns for decision, tags, folder, size and date. **Board** has a column per decision, and you drag files between them. Filter by type, decision or tag, or search names and folders. Click a file for a closer look. Tick files (or Cmd/Shift-click) to get the selection bar: Keep, Maybe, Delete, Print, Tag, file list, Review Trash.
+3. **All files**, or any folder, has three layouts. **Wall** groups photos by month. **List** has columns for decision, tags, folder, size and date. **Board** has a column per decision, and you drag files between them. Filter by type, decision or tag. Click a file for a closer look. Tick files (or Cmd/Shift-click) to get the selection bar: Keep, Maybe, Delete, Print, Tag, file list, Review Trash.
+   **Search** opens with ⌘K or /. Type part of a name, folder, tag, camera or month and it offers each as a filter, with matching photos below. Chosen filters sit in the box as chips and add up: *September 2025* + *iPhone 12* + *tram*.
 4. **Triage** shows unreviewed files one card at a time. Swipe or use the keys: → Keep, ← Delete later, ↑ Maybe, P Print, S skip, Cmd-Z undo. A decision only marks the catalog.
 5. **Free up space** shows catalog size, what is marked for deletion, the largest folders and the biggest files. You can also start an exact-duplicate scan on an inventoried folder. Duplicate groups never pick a file to delete for you.
 6. **Taken with** in the sidebar lists every phone and camera that took your photos. Pick one to see only its photos and videos, or type its name in search. Shelf reads this from each file's header after an inventory. Files with no camera written in them, such as most chat downloads, are under **Not recorded**.
@@ -54,7 +56,7 @@ A locally built development app is available at `src-tauri/target/debug/bundle/m
 
 For isolated development, set `SHELF_LOCAL_DATA_DIR` to a temporary directory before launching. This changes the catalog/cache location. Never point test operations at personal photos.
 
-`npm run dev` with `http://127.0.0.1:1420/?demo` enables synthetic UI fixtures in development only. Previews in that mode are drawn on a canvas from the fixture names, and printing and Apple Photos are pretend. It does not open originals or perform file operations. Production builds do not include the fixture loader.
+`npm run dev` with `http://127.0.0.1:1420/?demo` enables synthetic UI fixtures in development only. It shows a made-up drive filled with [real, freely licensed photos](src/samples/README.md). Printing and Apple Photos are pretend. It does not open originals or perform file operations. Production builds do not include the fixture loader.
 
 ## Verification
 
@@ -64,6 +66,6 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib -- --nocapture
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
 ```
 
-The regression suite uses its own temporary catalog and disposable files. It covers additive migration, preserved tags/decisions, independent Print, bulk undo, screenshot correction, job pause/restart/cancel, file/volume identity changes, explicit relinking, missing-file reconciliation, sampled false positives, exact comparisons, stale duplicate groups, bounded/offline previews, export collisions/space/stale decisions, staged export recovery, paired-media Trash preflight, camera filtering, and 4 × 6 printing against a stand-in for the print system. Tests never reach a real printer or the Photos library. Bundled synthetic JPEG, HEIC, and MOV fixtures test native decoding without requiring encoders at test time. macOS media decoding may be denied by a command sandbox; run those tests with normal local permissions.
+The regression suite uses its own temporary catalog and disposable files. It covers additive migration, preserved tags/decisions, independent Print, bulk undo, screenshot correction, job pause/restart/cancel, file/volume identity changes, explicit relinking, missing-file reconciliation, sampled false positives, exact comparisons, stale duplicate groups, bounded/offline previews, export collisions/space/stale decisions, staged export recovery, paired-media Trash preflight, camera and date filtering, and 4 × 6 printing against a stand-in for the print system. Tests never reach a real printer or the Photos library. Bundled synthetic JPEG, HEIC, and MOV fixtures test native decoding without requiring encoders at test time. macOS media decoding may be denied by a command sandbox; run those tests with normal local permissions.
 
 See `VALIDATION.md` for measured results and remaining hardware-specific checks.
